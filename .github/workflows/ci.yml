@@ -1,0 +1,67 @@
+name: Policy conformance
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: "1"
+      NUGET_PACKAGES: ${{ github.workspace }}/.local/nuget
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the AGT revision under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: microsoft/agent-governance-toolkit
+          ref: 9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c
+          path: upstream-agt
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24.19.0"
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install Lean and check the proofs
+        working-directory: lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.35.0"
+          mkdir -p "$RUNNER_TEMP/lean"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/lean.tar.zst" \
+            https://github.com/leanprover/lean4/releases/download/v4.35.0/lean-4.35.0-linux.tar.zst
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP/lean" --strip-components=1
+          echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/lean/bin/lake" build
+      - name: Install the Python package and the dependencies used by the policy module
+        run: |
+          python -m pip install "pydantic==2.14.0" "PyYAML==6.0.3"
+          python -m pip install --no-deps ./upstream-agt/agent-governance-python/agent-mesh
+      - name: Build the TypeScript SDK
+        working-directory: upstream-agt/agent-governance-typescript
+        run: npm ci && npm run build
+      - name: Restore the .NET package cache for the offline build
+        run: |
+          dotnet restore runners/dotnet/DotNetRunner.csproj \
+            --source https://api.nuget.org/v3/index.json \
+            --artifacts-path "$GITHUB_WORKSPACE/.local/dotnet-artifacts" \
+            -p:AgtRoot="$GITHUB_WORKSPACE/upstream-agt"
+      - name: Test the model and the evidence checks
+        run: python -m unittest discover -s tests -v
+      - name: Build the .NET runner and require all SDK baselines
+        run: python run_conformance.py --agt-root ./upstream-agt --require-dotnet

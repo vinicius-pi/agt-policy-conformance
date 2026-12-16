@@ -1,0 +1,15 @@
+id,policies,strategy,request,action,matched_rule
+simple-allow,ordinary,priority_first_match,read,allow,read-entry
+simple-deny,ordinary,priority_first_match,edit,deny,edit-entry
+default-deny,ordinary,priority_first_match,view,deny,
+default-allow,fallback,priority_first_match,view,allow,
+higher-deny,priority,priority_first_match,read,deny,high-refuse
+higher-allow,inverse,priority_first_match,read,allow,high-permit
+stable-tie,tie,priority_first_match,read,deny,first
+deny-first,inverse,deny_overrides,read,deny,low-refuse
+allow-first,priority,allow_overrides,read,allow,low-permit
+tenant-beats-global,scope-global+scope-tenant,most_specific_wins,read,deny,tenant-entry
+organization-beats-tenant,scope-tenant+scope-organization,most_specific_wins,read,allow,organization-entry
+agent-beats-organization,scope-organization+scope-agent,most_specific_wins,read,deny,agent-entry
+all-scopes,scope-global+scope-tenant+scope-organization+scope-agent,most_specific_wins,read,deny,agent-entry
+scope-tie,priority,most_specific_wins,read,deny,high-refuse

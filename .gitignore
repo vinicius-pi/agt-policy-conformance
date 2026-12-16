@@ -1,0 +1,8 @@
+/.local/
+/upstream-agt/
+**/.lake/
+**/__pycache__/
+*.py[cod]
+/runners/dotnet/bin/
+/runners/dotnet/obj/
+/evidence/*.tmp

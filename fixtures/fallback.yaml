@@ -1,0 +1,11 @@
+apiVersion: governance.toolkit/v1
+name: fallback
+scope: global
+agents: ["*"]
+default_action: allow
+rules:
+  - name: edit-entry
+    condition: "action.type == 'edit'"
+    action: deny
+    ruleAction: deny
+    priority: 10

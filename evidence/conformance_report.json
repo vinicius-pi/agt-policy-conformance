@@ -1,0 +1,60 @@
+{
+  "upstream": {
+    "commit": "9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c",
+    "clean_before_and_after": true,
+    "verified_js_files": 33,
+    "python_entrypoint": "agentmesh.governance.policy.PolicyEngine",
+    "typescript_entrypoint": "@microsoft/agent-governance-sdk@5.0.0 PolicyEngine",
+    "dotnet_entrypoint": "AgentGovernance.Policy.PolicyEngine"
+  },
+  "environment": {
+    "lean": "leanprover/lean4:v4.35.0",
+    "python": "3.11.9",
+    "pydantic": "2.14.0",
+    "PyYAML": "6.0.3",
+    "node": "v24.19.0",
+    "dotnet": "SKIPPED (no .NET SDK)"
+  },
+  "live_fixed_baselines": {
+    "engines": [
+      "lean",
+      "python",
+      "typescript"
+    ],
+    "passed": 14,
+    "total": 14
+  },
+  "live_property_suite": {
+    "seed": 20261216,
+    "engines": [
+      "lean",
+      "python",
+      "typescript"
+    ],
+    "passed": 128,
+    "total": 128
+  },
+  "live_public_divergences": {
+    "scope": "fail-closed advisory actions only (warn/log)",
+    "cases": [
+      {
+        "id": "advisory_warn",
+        "action": "warn",
+        "matched_rule": "warn-api",
+        "lean_allowed": true,
+        "python_allowed": false,
+        "typescript_allowed": true,
+        "disagreement": true
+      },
+      {
+        "id": "advisory_log",
+        "action": "log",
+        "matched_rule": "log-api",
+        "lean_allowed": true,
+        "python_allowed": false,
+        "typescript_allowed": true,
+        "disagreement": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+apiVersion: governance.toolkit/v1
+name: ordinary
+scope: global
+agents: ["*"]
+default_action: deny
+rules:
+  - name: read-entry
+    condition: "action.type == 'read'"
+    action: allow
+    ruleAction: allow
+    priority: 10
+  - name: edit-entry
+    condition: "action.type == 'edit'"
+    action: deny
+    ruleAction: deny
+    priority: 10

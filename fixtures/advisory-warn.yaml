@@ -1,0 +1,11 @@
+apiVersion: governance.toolkit/v1
+name: advisory-warn
+agents: ["*"]
+scope: global
+default_action: deny
+rules:
+  - name: warn-api
+    condition: "action.type == 'read'"
+    action: warn
+    ruleAction: warn
+    priority: 10

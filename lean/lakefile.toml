@@ -1,0 +1,13 @@
+name = "policy-conformance"
+version = "0.1.0"
+defaultTargets = ["PolicySpec", "policy-oracle"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "PolicySpec"
+
+[[lean_exe]]
+name = "policy-oracle"
+root = "PolicySpec.Oracle"
