@@ -71,8 +71,8 @@ Pydantic 2.14.0, PyYAML 6.0.3 and Node 24.19.0. From this repository's root, run
 python run_conformance.py --agt-root ./upstream-agt
 ```
 
-Replace `./upstream-agt` with your checkout path. Omitting the option uses
-`../agt-diff-audit/upstream-agt`. The harness checks the revision and working tree,
+Replace `./upstream-agt` with your checkout path; `--agt-root` is required.
+The harness checks the revision and working tree,
 verifies the Python import path and compares the built JavaScript with a fresh temporary build.
 It installs no dependencies. With a .NET 8 SDK and cached packages, it also runs the C# adapter.
 [CI](.github/workflows/ci.yml) provisions dependencies and passes `--require-dotnet`.
@@ -88,7 +88,7 @@ The [inventory](lean/PolicySpec/Inventory.lean) enforces the axiom limit `{prope
 Run `python -m unittest discover -s tests -v` from the repository root.
 From `lean/`, run `lake build && lake env lean Inventory.lean` to inspect the proofs.
 
-AI assistance was used to write the Lean model, proofs, test adapters and documentation.
+Vinícius M. Pimenta directed this work and wrote it with AI coding assistants.
 
 [upstream]: https://github.com/microsoft/agent-governance-toolkit/commit/9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c
 [mesh]: https://github.com/microsoft/agent-governance-toolkit/blob/9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c/agent-governance-python/agent-mesh/pyproject.toml#L6-L14

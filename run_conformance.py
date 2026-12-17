@@ -26,7 +26,6 @@ from runners.tools import (
     run,
 )
 
-DEFAULT_AGT = ROOT.parent / "agt-diff-audit/upstream-agt"
 MIN_PYTHON = (3, 11)
 EVIDENCE = ROOT / "evidence"
 REPORT = EVIDENCE / "conformance_report.json"
@@ -162,7 +161,7 @@ def summary(report: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--agt-root", type=Path, default=DEFAULT_AGT, help="pinned, built checkout")
+    parser.add_argument("--agt-root", type=Path, required=True, help="pinned, built checkout")
     parser.add_argument("--require-dotnet", action="store_true", help="fail if no SDK is installed")
     args = parser.parse_args()
     if sys.version_info < MIN_PYTHON:
