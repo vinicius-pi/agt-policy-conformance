@@ -1,101 +1,58 @@
-# AGT policy conformance
+# Do Microsoft's agent policy engines agree?
 
-This suite compares a Lean 4 reference model with the policy engines in Microsoft's
-[Agent Governance Toolkit at `9a34cb4`][upstream]. It checks how the SDKs select a rule
-and report a decision for a shared subset of `governance.toolkit/v1` YAML.
+Microsoft's [Agent Governance Toolkit][upstream] (AGT) decides what an AI agent may do. It has a policy engine in Python, one in TypeScript and one in .NET, and all three read the same YAML files. This repository checks whether they give the same answers. It compares each of them with a fourth engine, a short reference written in Lean 4 with proofs about how it picks the winning rule.
 
-## Entry points at the pinned revision
+**On ordinary policies they agree.** All three return the same action, the same permission and the same matching rule as the Lean engine on 14 hand-written policies and 128 generated ones.
 
-The checkout is pinned to `9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c` (15 December 2026).
+**On `warn` and `log` they do not.** When the winning rule says `warn` or `log`, TypeScript and .NET let the action go ahead and Python blocks it.
 
-| SDK | Package version | Entry point |
-| --- | --- | --- |
-| Python | [`agentmesh-platform` 5.0.0][mesh] | `agentmesh.governance.policy.PolicyEngine` |
-| TypeScript | [`@microsoft/agent-governance-sdk` 5.0.0][ts] | `PolicyEngine.loadYaml` and `evaluatePolicy` |
-| .NET | `Microsoft.AgentGovernance` 5.0.0 | `AgentGovernance.Policy.PolicyEngine` |
+| The winning rule says | Lean | TypeScript | .NET | Python |
+| --- | --- | --- | --- | --- |
+| [`warn`](fixtures/advisory-warn.yaml) | allowed | allowed | allowed | **blocked** |
+| [`log`](fixtures/advisory-log.yaml) | allowed | allowed | allowed | **blocked** |
 
-Python's `pyproject.toml` spells the distribution name `agentmesh_platform`. That distribution
-is deprecated. The harness imports the checkout's `agentmesh` source, which the
-[`agent-governance-toolkit-core` wheel includes][core].
-For .NET, [`AgentGovernance.csproj`][cs] inherits its version from [`Directory.Build.props`][props].
+So a policy that only warns in one SDK starts blocking when it moves to the Python one. The lines responsible are in [Python][py-adv], [TypeScript][ts-adv] and [.NET][cs-adv]. The difference is on the safe side, since Python refuses more and not less.
 
-The Agent Control Specification (ACS) integration in [`policy-engine/`][acs] uses a separate
-manifest format keyed by `agent_control_specification_version`. This suite does not test ACS.
+All of this is about AGT at commit `9a34cb4` of 15 December 2026, version 5.0.0 of each package. [CI](.github/workflows/ci.yml) runs the comparison with all three engines on every push. The report kept in [`evidence/`](evidence/conformance_report.json) comes from a machine without .NET.
 
-## Baseline results
+## What is compared
 
-The [local report](evidence/conformance_report.json) compares Lean, Python and TypeScript.
-Agreement requires the same action, permission flag and matched rule.
+The [hand-written policies](fixtures/baselines.csv) cover the four ways AGT resolves conflicts between rules, its four scopes, priorities, ties and defaults, each with the answer it should give.
 
-| Suite | What it checks | Agreement |
-| --- | --- | ---: |
-| [Fixed YAML](fixtures/baselines.csv) | Four strategies, four scopes, priorities, ties and defaults against explicit expectations | 14/14 |
-| [Seeded cases](runners/generated.py) | SDK decisions against the compiled Lean oracle with seed `20261216` | 128/128 |
+The [generated policies](runners/generated.py) come from a fixed seed, `20261216`. There are 32 for each way of resolving conflicts. One, two or three policies apply at once, each with up to four rules, and the rules differ in scope, action and priority.
 
-The generator excludes the following inputs to isolate rule selection on the shared subset.
+The generated policies stay inside the part of the format that all the engines share. They do not use `extends:`, leave out `agents:`, mix different default actions, give `action` and `ruleAction` different values, or use conditions other than equality. The numbers above say nothing about policies that do. The newer Agent Control Specification in AGT's [`policy-engine/`][acs] has its own format and is not tested here.
 
-- No `extends:` inheritance. Each generated policy is self-contained, so no parent resolution is needed.
-- No mixed `default_action` values within a case. All policies share one fallback when no rule matches.
-- No omitted `agents:` selector. Each policy sets `agents: ["*"]` so it applies to the same agent.
-- No missing or mismatched `action` and `ruleAction` fields. Each rule gives both fields the same outcome so the SDKs receive an explicit decision.
-- No non-equality expressions. Conditions compare `action.type` to a string so Lean and the SDKs evaluate the same predicate.
+## Run it
 
-Each strategy appears in 32 cases. The generator pairs `read` with one policy, `write`
-with two and `export` with three. Each policy has zero to four rules. The generator samples
-four scopes, the actions `allow` and `deny`, and priorities −10, 0, 10, 25, 50 and 100.
-The result covers this sample only.
-
-## Advisory actions
-
-Both live checks reproduced a fail-closed difference in Python. The table shows the
-`allowed` flag returned for each fixture.
-
-| Fixture | Lean | Python | TypeScript |
-| --- | --- | --- | --- |
-| [`warn`](fixtures/advisory-warn.yaml) | `true` | `false` | `true` |
-| [`log`](fixtures/advisory-log.yaml) | `true` | `false` | `true` |
-
-[Python][py-adv] permits the winning action only when it is `allow`.
-[TypeScript][ts-adv] also permits `warn` and `log`. The [.NET source][cs-adv] lists both
-as permitted. The local run skipped .NET because no SDK was installed.
-
-This public suite checks the shared baseline subset and fail-closed advisory actions (`warn`/`log`) only; security-relevant issues are handled privately under Microsoft's `SECURITY.md`.
-
-## Run locally
-
-Use a clean checkout of the pinned revision with the TypeScript dependencies and `dist/`
-already built. The recorded run used Git, Lean 4.35.0 with Lake, Python 3.11.9,
-Pydantic 2.14.0, PyYAML 6.0.3 and Node 24.19.0. From this repository's root, run
+You need a checkout of AGT at the pinned commit with its TypeScript package built, plus Lean 4.35.0, Python 3.11 with Pydantic 2.14.0 and PyYAML 6.0.3, and Node 24. With a .NET 8 SDK the third engine runs too.
 
 ```sh
+git clone https://github.com/microsoft/agent-governance-toolkit upstream-agt
+git -C upstream-agt checkout 9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c
+(cd upstream-agt/agent-governance-typescript && npm ci && npm run build)
 python run_conformance.py --agt-root ./upstream-agt
 ```
 
-Replace `./upstream-agt` with your checkout path; `--agt-root` is required.
-The harness checks the revision and working tree,
-verifies the Python import path and compares the built JavaScript with a fresh temporary build.
-It installs no dependencies. With a .NET 8 SDK and cached packages, it also runs the C# adapter.
-[CI](.github/workflows/ci.yml) provisions dependencies and passes `--require-dotnet`.
+The script refuses to run on another commit or a modified checkout, and it rebuilds the JavaScript to make sure that what it tests is what the source says. It calls [`PolicyEngine` in `agentmesh`][mesh] for Python, `PolicyEngine.loadYaml` in [`@microsoft/agent-governance-sdk`][ts] for TypeScript and `AgentGovernance.Policy.PolicyEngine` for .NET.
 
-## Lean model and verification
+## The Lean engine
 
-[Core.lean](lean/PolicySpec/Core.lean) defines the evaluator.
-[Theorems.lean](lean/PolicySpec/Theorems.lean) proves properties of that model.
-The proofs cover typed inputs. YAML parsing and SDK behavior are checked separately by tests.
-Lake uses no external Lean packages and treats warnings as errors.
-The [inventory](lean/PolicySpec/Inventory.lean) enforces the axiom limit `{propext, Quot.sound}`.
+[`Core.lean`](lean/PolicySpec/Core.lean) is the engine and [`Theorems.lean`](lean/PolicySpec/Theorems.lean) has the proofs about it. They cover how a rule is chosen once a policy has been parsed. Reading YAML and the SDKs themselves are covered only by the tests. To check the proofs:
 
-Run `python -m unittest discover -s tests -v` from the repository root.
-From `lean/`, run `lake build && lake env lean Inventory.lean` to inspect the proofs.
+```sh
+cd lean && lake build
+```
 
-Vinícius M. Pimenta directed this work and wrote it with AI coding assistants.
+There are no dependencies, and the build fails if a proof is missing or uses an axiom other than `propext` and `Quot.sound`.
+
+## About
+
+Vinícius M. Pimenta directed this work and wrote it with AI coding assistants. It is not affiliated with Microsoft. Please report security problems in AGT to Microsoft, as its `SECURITY.md` asks, and not here. [Apache 2.0](LICENSE).
 
 [upstream]: https://github.com/microsoft/agent-governance-toolkit/commit/9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c
 [mesh]: https://github.com/microsoft/agent-governance-toolkit/blob/9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c/agent-governance-python/agent-mesh/pyproject.toml#L6-L14
-[core]: https://github.com/microsoft/agent-governance-toolkit/blob/9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c/agent-governance-python/agent-governance-toolkit-core/pyproject.toml#L187
 [ts]: https://github.com/microsoft/agent-governance-toolkit/blob/9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c/agent-governance-typescript/package.json#L2-L6
-[cs]: https://github.com/microsoft/agent-governance-toolkit/blob/9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c/agent-governance-dotnet/src/AgentGovernance/AgentGovernance.csproj#L4-L8
-[props]: https://github.com/microsoft/agent-governance-toolkit/blob/9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c/agent-governance-dotnet/Directory.Build.props#L3
 [acs]: https://github.com/microsoft/agent-governance-toolkit/blob/9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c/policy-engine/README.md#L31-L45
 [py-adv]: https://github.com/microsoft/agent-governance-toolkit/blob/9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c/agent-governance-python/agent-mesh/src/agentmesh/governance/policy.py#L1183
 [ts-adv]: https://github.com/microsoft/agent-governance-toolkit/blob/9a34cb44b9c0cc6d73d0bf2f2f7ff1112678df1c/agent-governance-typescript/src/policy.ts#L548-L550
