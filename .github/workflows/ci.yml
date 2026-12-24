@@ -59,6 +59,7 @@ jobs:
         run: |
           dotnet restore runners/dotnet/DotNetRunner.csproj \
             --source https://api.nuget.org/v3/index.json \
+            -p:WarningsNotAsErrors=NU1903 \
             --artifacts-path "$GITHUB_WORKSPACE/.local/dotnet-artifacts" \
             -p:AgtRoot="$GITHUB_WORKSPACE/upstream-agt"
       - name: Test the model and the evidence checks

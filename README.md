@@ -21,7 +21,7 @@ The [hand-written policies](fixtures/baselines.csv) cover the four ways AGT reso
 
 The [generated policies](runners/generated.py) come from a fixed seed, `20261216`. There are 32 for each way of resolving conflicts. One, two or three policies apply at once, each with up to four rules, and the rules differ in scope, action and priority.
 
-The generated policies stay inside the part of the format that all the engines share. They do not use `extends:`, leave out `agents:`, mix different default actions, give `action` and `ruleAction` different values, or use conditions other than equality. The numbers above say nothing about policies that do. The newer Agent Control Specification in AGT's [`policy-engine/`][acs] has its own format and is not tested here.
+The generated policies cover a deliberately narrow input shape, defined in [`generated.py`](runners/generated.py). The numbers above say nothing about inputs outside it. The newer Agent Control Specification in AGT's [`policy-engine/`][acs] has its own format and is not tested here.
 
 ## Run it
 
