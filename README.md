@@ -32,13 +32,8 @@ Agreement requires the same action, permission flag and matched rule.
 | [Fixed YAML](fixtures/baselines.csv) | Four strategies, four scopes, priorities, ties and defaults against explicit expectations | 14/14 |
 | [Seeded cases](runners/generated.py) | SDK decisions against the compiled Lean oracle with seed `20261216` | 128/128 |
 
-The generator excludes the following inputs to isolate rule selection on the shared subset.
-
-- No `extends:` inheritance. Each generated policy is self-contained, so no parent resolution is needed.
-- No mixed `default_action` values within a case. All policies share one fallback when no rule matches.
-- No omitted `agents:` selector. Each policy sets `agents: ["*"]` so it applies to the same agent.
-- No missing or mismatched `action` and `ruleAction` fields. Each rule gives both fields the same outcome so the SDKs receive an explicit decision.
-- No non-equality expressions. Conditions compare `action.type` to a string so Lean and the SDKs evaluate the same predicate.
+The seeded cases test rule selection on a deliberately narrow input shape, defined in
+[`generated.py`](runners/generated.py). The results say nothing about inputs outside it.
 
 Each strategy appears in 32 cases. The generator pairs `read` with one policy, `write`
 with two and `export` with three. Each policy has zero to four rules. The generator samples
@@ -59,7 +54,7 @@ Both live checks reproduced a fail-closed difference in Python. The table shows 
 [TypeScript][ts-adv] also permits `warn` and `log`. The [.NET source][cs-adv] lists both
 as permitted. The local run skipped .NET because no SDK was installed.
 
-This public suite checks the shared baseline subset and fail-closed advisory actions (`warn`/`log`) only; security-relevant issues are handled privately under Microsoft's `SECURITY.md`.
+This suite covers only the baseline cases and the `warn`/`log` difference shown above.
 
 ## Run locally
 
